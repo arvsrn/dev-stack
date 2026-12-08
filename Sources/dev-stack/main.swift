@@ -235,6 +235,12 @@ case "daemon":
     noMoreArgs()
     DaemonMain.run(paths: paths, menu: menu)
 
+case "menu-preview":
+    // Not in the help: prints the menu bar's menu as text, from the running daemon.
+    noMoreArgs()
+    let response = send(Request(command: .ls))
+    print(MenuBar.shared.preview(response.stacks ?? []))
+
 case "quit":
     noMoreArgs()
     guard Client.isRunning(paths: paths) else {

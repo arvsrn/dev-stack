@@ -10,6 +10,18 @@ public enum LaunchAgent {
     }
 
     public static func install(executable: String, paths: Paths) throws -> String {
+        _ = launchctl(["bootout", "gui/\(getuid())/\(label)"])
+        try writePlist(executable: executable, paths: paths)
+        let result = launchctl(["bootstrap", "gui/\(getuid())", plist.path])
+        guard result.status == 0 || Client.isRunning(paths: paths) else {
+            throw ConfigError("launchctl could not load \(plist.path): \(result.output)")
+        }
+        return "Dev Stack will start at login (\(plist.path)).\nThe daemon runs \(executable)."
+    }
+
+    /// Writes the LaunchAgent without loading it: launchd picks it up at the next login.
+    @discardableResult
+    public static func writePlist(executable: String, paths: Paths) throws -> URL {
         try paths.ensure()
         let environment = ["PATH": ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"]
         let contents: [String: Any] = [
@@ -25,13 +37,8 @@ public enum LaunchAgent {
         ]
         let data = try PropertyListSerialization.data(fromPropertyList: contents, format: .xml, options: 0)
         try FileManager.default.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
-        _ = launchctl(["bootout", "gui/\(getuid())/\(label)"])
         try data.write(to: plist, options: .atomic)
-        let result = launchctl(["bootstrap", "gui/\(getuid())", plist.path])
-        guard result.status == 0 || Client.isRunning(paths: paths) else {
-            throw ConfigError("launchctl could not load \(plist.path): \(result.output)")
-        }
-        return "Dev Stack will start at login (\(plist.path)).\nThe daemon runs \(executable)."
+        return plist
     }
 
     public static func uninstall() -> String {
