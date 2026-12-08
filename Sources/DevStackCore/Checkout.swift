@@ -64,6 +64,12 @@ public struct Checkout: Equatable, Sendable, Codable {
         kind == .main ? "\(project).localhost" : "\(name).\(project).localhost"
     }
 
+    /// The config's `host` with ${checkout} and ${project} filled in, or the default name.
+    public func host(project: String, config: StackConfig) throws -> String {
+        guard let template = config.host else { return host(project: project) }
+        return try Interpolation.expand(template, ["checkout": name, "project": project], in: "host")
+    }
+
     /// The commit `HEAD` points at, or nil when git can't say.
     public func head() -> String? { git(["rev-parse", "HEAD"], in: root) }
 }

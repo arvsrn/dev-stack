@@ -111,6 +111,20 @@ import Testing
         #expect(config.process("desktop")?.onExit == .nothing)
     }
 
+    @Test func hostCanBeSetPerKindOfCheckout() throws {
+        let toml = try TOML.parse("""
+        host = "${checkout}.${project}.test"
+        [main]
+        host = "localhost"
+        [process.web]
+        run = "x"
+        """)
+        let wt = Checkout(root: "/w", mainRoot: "/m", kind: .worktree, name: "login")
+        let main = Checkout(root: "/m", mainRoot: "/m", kind: .main, name: "main")
+        #expect(try wt.host(project: "app", config: StackConfig.resolve(toml, kind: .worktree)) == "login.app.test")
+        #expect(try main.host(project: "app", config: StackConfig.resolve(toml, kind: .main)) == "localhost")
+    }
+
     @Test func durations() {
         #expect(Duration.seconds("30s") == 30)
         #expect(Duration.seconds("5m") == 300)

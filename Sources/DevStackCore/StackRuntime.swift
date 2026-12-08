@@ -82,7 +82,7 @@ public final class StackRuntime {
         self.checkout = checkout
         self.config = config
         self.project = checkout.projectName(config)
-        self.host = checkout.host(project: project)
+        self.host = (try? checkout.host(project: project, config: config)) ?? checkout.host(project: project)
         self.queue = queue
         self.logDirectory = logDirectory
         self.owner = owner
@@ -161,7 +161,7 @@ public final class StackRuntime {
         guard fresh != config else { return }
         config = fresh
         project = checkout.projectName(fresh)
-        host = checkout.host(project: project)
+        host = try checkout.host(project: project, config: fresh)
         procs = fresh.processes.map { Proc(spec: $0, log: logDirectory.appendingPathComponent("\($0.name).log")) }
     }
 

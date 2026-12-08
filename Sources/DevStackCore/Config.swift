@@ -46,6 +46,8 @@ public struct StackConfig: Equatable, Sendable {
     public var idle: Int?
     public var followGit: Bool
     public var setup: String?
+    /// Host name for URLs, which may refer to ${checkout} and ${project}. Nil means the default .localhost name.
+    public var host: String?
 
     public static let fileName = "dev-stack.toml"
     public static let localFileName = "dev-stack.local.toml"
@@ -87,8 +89,8 @@ extension StackConfig {
         }
     }
 
-    static let rootKeys: Set<String> = ["name", "process", "main", "worktree", "pinned", "idle", "follow_git", "setup"]
-    static let sectionKeys: Set<String> = ["process", "pinned", "idle", "follow_git", "setup"]
+    static let rootKeys: Set<String> = ["name", "process", "main", "worktree", "pinned", "idle", "follow_git", "setup", "host"]
+    static let sectionKeys: Set<String> = ["process", "pinned", "idle", "follow_git", "setup", "host"]
     static let processKeys: Set<String> = ["run", "cwd", "port", "env", "needs", "on_exit", "on_crash", "ready"]
 
     public static func resolve(_ table: TOMLTable, kind: CheckoutKind) throws -> StackConfig {
@@ -120,7 +122,8 @@ extension StackConfig {
             pinned: try bool(effective["pinned"], "pinned") ?? false,
             idle: try idleSeconds(effective["idle"]),
             followGit: try bool(effective["follow_git"], "follow_git") ?? false,
-            setup: try string(effective["setup"], "setup")
+            setup: try string(effective["setup"], "setup"),
+            host: try string(effective["host"], "host")
         )
     }
 
