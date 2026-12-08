@@ -229,3 +229,24 @@ let httpServer = "exec /usr/bin/python3 -m http.server --bind 127.0.0.1 ${port}"
         #expect(h.on { $0.phase } == .running)
     }
 }
+
+@Suite(.serialized) struct StackRestartTests {
+    /// The leader (a shell that does not exec) exits on SIGTERM before its server child does, as pnpm does.
+    @Test func waitsForTheWholeGroupSoPortsStayTheSame() throws {
+        let h = try Harness("""
+        [process.server]
+        run = "trap 'exit 0' TERM; /usr/bin/python3 -c 'import signal,time,http.server as h; signal.signal(signal.SIGTERM, lambda *a: (time.sleep(1), exit(0))); h.HTTPServer((\\"127.0.0.1\\", ${port}), h.SimpleHTTPRequestHandler).serve_forever()' & wait"
+        port = "auto"
+        """)
+        h.on { $0.start() }
+        #expect(h.wait { $0.phase == .running })
+        let port = try #require(h.process("server")?.port)
+
+        var stopped = false
+        h.on { $0.stop { stopped = true } }
+        #expect(h.wait { _ in stopped })
+        // By the time the stack reports stopped, the child has let go of the port.
+        #expect(!Ports.isListening(port))
+        #expect(Ports.isFree(port))
+    }
+}

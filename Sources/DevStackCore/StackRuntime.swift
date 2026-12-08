@@ -296,13 +296,30 @@ public final class StackRuntime {
     func exited(_ p: Proc, pid: pid_t, generation: Int) {
         var status: Int32 = 0
         waitpid(pid, &status, 0)
-        // Whatever the leader started goes with it.
-        if Spawn.groupExists(pid) {
-            Spawn.signalGroup(pid, SIGTERM)
-            queue.asyncAfter(deadline: .now() + killGrace) { Spawn.signalGroup(pid, SIGKILL) }
-        }
-        p.pid = nil
         p.exitSource = nil
+        // Whatever the leader started goes with it. Until the whole group is gone the process still
+        // counts as running: a child left behind may hold the port the next start needs.
+        reapGroup(pid) { [weak self] in
+            p.pid = nil
+            self?.leaderExited(p, status: status, generation: generation)
+        }
+    }
+
+    /// Calls `then` once no process is left in the group, sending SIGTERM and later SIGKILL to stragglers.
+    func reapGroup(_ group: pid_t, then: @escaping () -> Void) {
+        guard Spawn.groupExists(group) else { return then() }
+        Spawn.signalGroup(group, SIGTERM)
+        let killAt = Date().addingTimeInterval(killGrace)
+        func poll() {
+            guard Spawn.groupExists(group) else { return then() }
+            if Date() > killAt { Spawn.signalGroup(group, SIGKILL) }
+            if Date() > killAt.addingTimeInterval(5) { return then() } // unkillable; give up waiting
+            queue.asyncAfter(deadline: .now() + 0.1, execute: poll)
+        }
+        queue.asyncAfter(deadline: .now() + 0.1, execute: poll)
+    }
+
+    func leaderExited(_ p: Proc, status: Int32, generation: Int) {
 
         if p.stopRequested || generation != self.generation {
             p.phase = .stopped

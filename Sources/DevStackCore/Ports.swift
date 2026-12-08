@@ -72,6 +72,9 @@ public enum Ports {
         let fd = socket(family, SOCK_STREAM, 0)
         guard fd >= 0 else { return family == AF_INET6 } // no IPv6 on this machine: nothing to clash with
         defer { close(fd) }
+        // Servers set SO_REUSEADDR, so a port whose old connections are in TIME_WAIT is free to them too.
+        var one: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
         if family == AF_INET {
             var addr = sockaddr_in()
             addr.sin_family = sa_family_t(AF_INET)
