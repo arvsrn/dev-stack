@@ -1,0 +1,42 @@
+# dev-stack.toml for Runic (apps/client + apps/server).
+#
+# The main checkout keeps localhost:3000 and :4000, where Supabase sign-in is set up,
+# stays running, and restarts itself after a pull. Worktrees get their own ports and
+# host names, run without sign-in, and stop 30s after the last agent using them exits.
+
+name = "runic"
+
+[process.client]
+cwd   = "apps/client"
+run   = "node scripts/pathkit-wasm.mjs && exec pnpm exec next dev --port ${port}"
+port  = "auto"
+ready = 180
+env   = { NEXT_PUBLIC_RUNIC_URL = "${server.url}", NEXT_PUBLIC_MCP_URL = "${server.url}/mcp" }
+
+[process.server]
+cwd  = "apps/server"
+run  = "exec bun run --hot src/index.ts"
+port = "auto"
+env  = { PORT = "${port}", RUNIC_CLIENT_URL = "${client.url}", CLIENT_ORIGIN = "${client.url}" }
+
+# The desktop app. Uncomment to run it with the stack; with on_exit = "stop-stack",
+# quitting it stops the client and server too.
+# [process.desktop]
+# run     = "pnpm --filter @runic/desktop dev"
+# needs   = ["client", "server"]
+# env     = { RUNIC_RENDERER_URL = "${client.url}" }
+# on_exit = "stop-stack"
+
+[main]
+host       = "localhost"
+pinned     = true
+follow_git = true
+setup      = "pnpm install --frozen-lockfile && pnpm --filter @runic/agent build"
+process.client.port = 3000
+process.server.port = 4000
+
+[worktree]
+idle  = "30s"
+setup = "git submodule update --init && pnpm install --frozen-lockfile --prefer-offline && pnpm --filter @runic/agent build"
+process.client.env.NEXT_PUBLIC_SUPABASE_AUTH_DISABLED = "true"
+process.server.env.SUPABASE_AUTH_DISABLED = "true"
