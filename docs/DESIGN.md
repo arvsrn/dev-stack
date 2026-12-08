@@ -100,6 +100,10 @@ out of git.
 
 A process is ready when its port accepts a connection, or as soon as it starts if it has no port.
 
+A process counts as running until every process in its group has exited, not just the one it started. Wrappers like
+pnpm exit on `SIGTERM` before the server they started, and a server still holding its port would push the next start
+onto a different one.
+
 ### Interpolation
 
 `${port}`, `${url}` and `${host}` refer to the process itself; `${<process>.port}` and `${<process>.url}` to another one;
@@ -120,6 +124,7 @@ no setup is needed, and two checkouts never share cookies. URLs are `http://<hos
 | `idle` | How long an unleased stack waits before stopping. Default `30s`; `"never"` keeps it. |
 | `follow_git` | Restart the whole stack when the checkout's `HEAD` changes (a pull, a checkout, a commit). |
 | `setup` | A command run before the processes start, such as `pnpm install`. |
+| `host` | The host name in URLs, which may use `${checkout}` and `${project}`. A main checkout whose sign-in provider only allows `localhost` can set `host = "localhost"` with fixed ports. |
 
 `[main]` and `[worktree]` can also override any `process.<name>.<key>`.
 
@@ -144,8 +149,18 @@ starts again, then starts the pinned stacks back up.
   logs/<project>/<checkout>/<process>.log
 ```
 
+## Menu bar
+
+The menu bar item runs inside the daemon. It lists stacks grouped by project. Each stack opens to: Open for every
+process with a URL, who holds it and when it will stop, Start or Restart and Stop, Copy URL, each process's log in
+Console, and Reveal in Finder. At the bottom: Stop All, Start at Login, and Quit. The icon fills, with a count, while
+anything runs.
+
+`dev-stack menu-preview` prints the menu as text, for checking it without a screen.
+
 ## Not yet
 
 - A reverse proxy so addresses work without a port number.
+- Processes that start only on request (a desktop app an agent doesn't need), with `dev-stack up <process>`.
 - Windows and Linux.
 - Per-checkout data isolation helpers (databases, profiles), which today belong in each project's own scripts.
