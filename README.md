@@ -49,10 +49,21 @@ cd dev-stack
 ./scripts/install.sh
 ```
 
-That builds a release binary into `~/.local/bin/dev-stack` and sets the daemon (and its menu bar item) to start at
-login. Make sure `~/.local/bin` is on your `PATH`. `dev-stack uninstall` undoes the login item.
+That builds a release binary into `~/.local/bin/dev-stack`, sets the daemon (and its menu bar item) to start at
+login, and links the [dev-stack skill](skill/dev-stack/SKILL.md) into Claude Code and OpenCode. Make sure
+`~/.local/bin` is on your `PATH`. `dev-stack uninstall` undoes the login item.
 
-## Set up a project
+## Let your agent set up a project
+
+The skill teaches agents to run projects with dev-stack and to set a project up for it: find its processes and how
+they pick ports, write `dev-stack.toml`, check it in a throwaway worktree, and add instructions to `AGENTS.md`. In the
+repository, ask:
+
+> Set up dev-stack for this repo.
+
+Other agents can read the skill directly: point them at `skill/dev-stack/SKILL.md` in this repository.
+
+## Set up a project by hand
 
 Run `dev-stack init` at the root of a repository, or write `dev-stack.toml` yourself:
 
