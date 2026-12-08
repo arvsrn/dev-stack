@@ -10,7 +10,7 @@ final class TestOwner: StackOwner {
         switch spec {
         case .none: return nil
         case .fixed(let port): return port
-        case .auto: return Ports.pick(preferred: nil, taken: taken)
+        case .auto: return Ports.pick(preferred: nil, taken: taken, range: 43000...43999)
         }
     }
     func stackChanged(_ stack: StackRuntime) { changes += 1 }

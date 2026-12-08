@@ -16,9 +16,9 @@ public enum Ports {
     }
 
     /// The first free port in the auto range that is not in `taken`, preferring `preferred` if it is free.
-    public static func pick(preferred: Int?, taken: Set<Int>) -> Int? {
+    public static func pick(preferred: Int?, taken: Set<Int>, range: ClosedRange<Int> = autoRange) -> Int? {
         if let preferred, isFree(preferred) { return preferred }
-        return autoRange.first { !taken.contains($0) && isFree($0) }
+        return range.first { !taken.contains($0) && isFree($0) }
     }
 
     /// The pid listening on a port, for error messages. Uses lsof, so it is slow; call it only when explaining.
