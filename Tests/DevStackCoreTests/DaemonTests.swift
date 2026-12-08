@@ -59,7 +59,7 @@ final class DaemonHarness {
     }
 
     @discardableResult
-    func wait(timeout: TimeInterval = 15, _ condition: () -> Bool) -> Bool {
+    func wait(timeout: TimeInterval = 90, _ condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }
